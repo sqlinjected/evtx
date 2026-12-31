@@ -50,4 +50,22 @@ The keyword rules only catch a service install when its path contains a known ba
 
 1. Each install path gets a few plain-English notes: where the file lives (Program Files, the system folder, a user profile, a temp folder, a network share), how it launches (command shell, PowerShell, rundll32), and whether the service name looks randomly generated.
 2. MiniLM embeds the service name plus those notes. I leave the raw path out. When I tested with raw paths, MiniLM latched onto surface details like quotes, length and version numbers, and accuracy dropped from 30/35 to 21/35.
-3. Each embedding is compared against the average of two short reference lists in [`anomaly.py`](src/evtx_triage/anomaly.py): ordinary software installs, and known attacker tradecraft.
+3. Each embedding is compared against the average of two short reference lists in [`anomaly.py`](src/evtx_triage/anomaly.py): ordinary software installs, and known attacker tradecraft. If it's closer to the attacker side, it gets flagged.
+4. Each finding names the closest reference example, so you can see why it got flagged.
+
+The model can only add flags. It never removes a keyword rule hit.
+
+## Results
+
+Run `evtx-triage --eval` to get these yourself. It hides each of the 35 reference installs one at a time and classifies it using the rest.
+
+| Approach | Correct |
+|---|---|
+| Keyword rules | 29/35 (83%) |
+| MiniLM | 30/35 (86%) |
+| MiniLM or keyword rules (what the tool does) | 31/35 (89%) |
+| Just the plain-English notes as a rule, no model | 33/35 (94%) |
+
+The model catches things the keyword rules miss, like PsExec, RemCom and random-named binaries in the Windows folder.
+
+The notes on their own beat the model though. I wrote them while looking at these same 35 installs, so that number is probably too high, and 35 isn't enough to say which one is really better. Next step is testing on real 7045 events from other machines.
